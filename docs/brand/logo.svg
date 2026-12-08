@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1060 512">
+  <defs>
+    <linearGradient id="body" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#3a2d6b"/><stop offset="1" stop-color="#241b47"/>
+    </linearGradient>
+    <linearGradient id="teal" x1="0" y1="1" x2="1" y2="0">
+      <stop offset="0" stop-color="#0f7f86"/><stop offset="1" stop-color="#1cc7bd"/>
+    </linearGradient>
+  </defs>
+  <!-- svorky nahoře a dole (PLC modul na DIN liště) -->
+  <g fill="url(#teal)">
+    <rect x="118" y="28" width="56" height="60" rx="14"/><rect x="228" y="28" width="56" height="60" rx="14"/><rect x="338" y="28" width="56" height="60" rx="14"/>
+    <rect x="118" y="424" width="56" height="60" rx="14"/><rect x="228" y="424" width="56" height="60" rx="14"/><rect x="338" y="424" width="56" height="60" rx="14"/>
+  </g>
+  <!-- tělo regulátoru -->
+  <rect x="40" y="70" width="432" height="372" rx="64" fill="url(#body)"/>
+  <!-- displej s průběhem teploty -->
+  <rect x="88" y="118" width="336" height="190" rx="30" fill="#ffffff" fill-opacity="0.10"/>
+  <polyline points="116,262 176,226 226,246 284,170 336,196 396,146" fill="none" stroke="url(#teal)" stroke-width="22" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="396" cy="146" r="19" fill="#ffffff"/>
+  <!-- webové závorky < / > -->
+  <g fill="none" stroke="#ffffff" stroke-width="20" stroke-linecap="round" stroke-linejoin="round">
+    <polyline points="150,346 118,374 150,402"/><line x1="272" y1="340" x2="240" y2="408"/><polyline points="362,346 394,374 362,402"/>
+  </g>
+  <text x="540" y="330" font-family="Segoe UI, Arial, sans-serif" font-weight="800" font-size="210" fill="#2b2155" letter-spacing="-4">Teco</text>
+  <text x="545" y="455" font-family="Segoe UI, Arial, sans-serif" font-weight="700" font-size="120" fill="#119a98" letter-spacing="18">WEB</text>
+</svg>

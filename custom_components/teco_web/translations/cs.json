@@ -1,0 +1,65 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Teco WEB",
+        "description": "Zadejte adresu webových stránek regulátoru Tecomat a přihlašovací údaje. Způsob přihlášení, stránky, proměnné a ovládání integrace zjistí sama.",
+        "data": {
+          "host": "Adresa (IP nebo hostname)",
+          "username": "Uživatelské jméno",
+          "password": "Heslo",
+          "prefix": "Předpona entit",
+          "device_name": "Název zařízení",
+          "allow_control": "Povolit ovládání (zápis do regulátoru)",
+          "scan_interval": "Interval čtení (s)"
+        },
+        "data_description": {
+          "host": "Např. 192.168.1.50 nebo http://regulator.local:8080",
+          "prefix": "Začátek entity_id, např. tc_ → sensor.tc_tuv_teplota. Může být prázdná.",
+          "allow_control": "Vypnuto = vše jen ke čtení.",
+          "scan_interval": "Jak často číst stránky regulátoru (5–3600 s)."
+        }
+      },
+      "finish": {
+        "title": "Hotovo",
+        "description": "Nalezeno stránek: {pages}, proměnných: {variables}.\nVytvoří se entit: {entities} (z toho ovládacích: {controls}).\nŠablona názvů: {template}.{note}"
+      },
+      "reauth_confirm": {
+        "title": "Nové přihlášení",
+        "description": "Regulátor odmítl přihlášení. Zadejte údaje znovu.",
+        "data": {
+          "username": "Uživatelské jméno",
+          "password": "Heslo"
+        }
+      }
+    },
+    "progress": {
+      "crawl": "Procházím stránky regulátoru a zjišťuji proměnné a ovládání. Ukazatel průběhu ukazuje, kolik stránek je hotovo.\n\nKdyž regulátor odpovídá známé šabloně, trvá to zhruba minutu. Jinak se teď projdou všechny stránky; podle regulátoru (počet stránek, jeho rychlost) to může trvat výrazně déle, i desítky minut. Nechte prosím okno otevřené - časový limit není."
+    },
+    "error": {
+      "cannot_connect": "Regulátor není dostupný. Zkontrolujte adresu.",
+      "invalid_auth": "Špatné uživatelské jméno nebo heslo.",
+      "unknown_login": "Nepodařilo se rozpoznat přihlašovací stránku regulátoru.",
+      "unknown": "Neočekávaná chyba, podrobnosti jsou v logu."
+    },
+    "abort": {
+      "already_configured": "Tento regulátor už je přidaný.",
+      "crawl_failed": "Prohledání stránek selhalo: {error}",
+      "reauth_successful": "Přihlášení je opět v pořádku."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Nastavení Teco WEB",
+        "data": {
+          "prefix": "Předpona entit",
+          "device_name": "Název zařízení",
+          "allow_control": "Povolit ovládání (zápis do regulátoru)",
+          "all_variables": "Přidat i ostatní nalezené proměnné (bez názvu)",
+          "scan_interval": "Interval čtení (s)"
+        }
+      }
+    }
+  }
+}

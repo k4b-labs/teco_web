@@ -1,0 +1,10 @@
+__pycache__/
+*.pyc
+
+# soukromé podklady autora (nejsou součástí veřejného repozitáře)
+nodered/
+proto/
+tests/
+docs/*
+!docs/brand/
+dist/

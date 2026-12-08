@@ -1,0 +1,65 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Teco WEB",
+        "description": "Enter the address of the Tecomat controller web pages and your login. The integration detects the login method, pages, variables and controls by itself.",
+        "data": {
+          "host": "Address (IP or hostname)",
+          "username": "Username",
+          "password": "Password",
+          "prefix": "Entity prefix",
+          "device_name": "Device name",
+          "allow_control": "Allow control (write to controller)",
+          "scan_interval": "Scan interval (s)"
+        },
+        "data_description": {
+          "host": "E.g. 192.168.1.50 or http://controller.local:8080",
+          "prefix": "Start of entity_id, e.g. tc_ → sensor.tc_tuv_teplota. May be empty.",
+          "allow_control": "Off = everything read-only.",
+          "scan_interval": "How often to read the controller pages (5–3600 s)."
+        }
+      },
+      "finish": {
+        "title": "Done",
+        "description": "Pages found: {pages}, variables: {variables}.\nEntities to create: {entities} (controls: {controls}).\nName template: {template}.{note}"
+      },
+      "reauth_confirm": {
+        "title": "Log in again",
+        "description": "The controller rejected the login. Enter your credentials again.",
+        "data": {
+          "username": "Username",
+          "password": "Password"
+        }
+      }
+    },
+    "progress": {
+      "crawl": "Scanning the controller pages for variables and controls. The progress bar shows how many pages are done.\n\nIf the controller matches a known template, this takes about a minute. Otherwise all pages are scanned now; depending on the controller (number of pages, its speed) this can take considerably longer, even tens of minutes. Please keep this window open - there is no time limit."
+    },
+    "error": {
+      "cannot_connect": "Cannot reach the controller. Check the address.",
+      "invalid_auth": "Invalid username or password.",
+      "unknown_login": "Could not recognise the controller login page.",
+      "unknown": "Unexpected error, see the log."
+    },
+    "abort": {
+      "already_configured": "This controller is already configured.",
+      "crawl_failed": "Scanning the pages failed: {error}",
+      "reauth_successful": "Login works again."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Teco WEB options",
+        "data": {
+          "prefix": "Entity prefix",
+          "device_name": "Device name",
+          "allow_control": "Allow control (write to controller)",
+          "all_variables": "Also add other found variables (unnamed)",
+          "scan_interval": "Scan interval (s)"
+        }
+      }
+    }
+  }
+}
