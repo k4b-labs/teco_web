@@ -1,0 +1,14 @@
+{
+  "domain": "teco_web",
+  "name": "Teco WEB",
+  "codeowners": [
+    "@k4b-labs"
+  ],
+  "config_flow": true,
+  "documentation": "https://github.com/k4b-labs/teco_web",
+  "integration_type": "device",
+  "iot_class": "local_polling",
+  "issue_tracker": "https://github.com/k4b-labs/teco_web/issues",
+  "requirements": [],
+  "version": "0.2.0"
+}

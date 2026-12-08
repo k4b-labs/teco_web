@@ -1,0 +1,133 @@
+<p align="center">
+  <img src="https://raw.githubusercontent.com/k4b-labs/teco_web/main/docs/brand/logo@2x.png" alt="Teco WEB" width="360">
+</p>
+
+<p align="center">
+  <a href="https://my.home-assistant.io/redirect/marketplace_repository/?owner=k4b-labs&repository=teco_web&category=integration"><img src="https://my.home-assistant.io/badges/marketplace_repository.svg" alt="Open in Home Assistant Marketplace"></a>
+  <a href="https://github.com/k4b-labs/teco_web/releases"><img src="https://img.shields.io/github/v/release/k4b-labs/teco_web" alt="Release"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/github/license/k4b-labs/teco_web" alt="License"></a>
+  <a href="https://github.com/sponsors/k4b-labs"><img src="https://img.shields.io/badge/podpořit-GitHub%20Sponsors-ea4aaa?logo=githubsponsors" alt="GitHub Sponsors"></a>
+</p>
+
+# Teco WEB
+
+Integrace pro Home Assistant, která čte a ovládá regulátory **Tecomat** (např. tepelná čerpadla) přes jejich **webové stránky**, stejné, jaké vidíte v prohlížeči. Nepotřebuje Node-RED, MQTT ani úpravy programu v PLC.
+
+*English version below.*
+
+## Co umí
+
+- **Stačí adresa, jméno a heslo.** Integrace si sama zjistí způsob přihlášení (bez přihlášení, HTTP Basic, formulář s heslem jako SHA1(cookie + heslo) i jiné varianty), úvodní stránku a všechny stránky regulátoru.
+- **Najde proměnné a ovládání.** Typ proměnné pozná z jejího názvu, ovládací prvky (přepínače, šipky nahoru/dolů, přímé zadání hodnoty) z vzhledu stránky a popisky podle polohy na stránce.
+- **Šablony s ověřenými názvy.** Když stránky odpovídají známé šabloně, entity dostanou ověřené názvy, jednotky a ikony. Ostatní pojmenované proměnné se přidají jako **zakázané** entity, takže si je povolíte jedním kliknutím.
+- **Bezpečné ovládání.** Šipky se „mačkají“ po jednom a po každém stisku se hodnota přečte zpět. Integrace pozná obráceně zapojené šipky i limit PLC. Přepínače se po zápisu ověří. Ovládání jde v nastavení úplně vypnout.
+- **Šetrná k regulátoru.** Mezi požadavky dělá pauzy, stránky si uloží (restart HA je znovu neprochází) a úplné prohledání pouští na pozadí a pak jednou denně.
+
+Podporované platformy: senzor, binární senzor, přepínač, číslo, výběr, tlačítko.
+
+## Instalace
+
+[![Otevřít v Marketplace](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=k4b-labs&repository=teco_web&category=integration)
+
+1. **Nastavení → Marketplace**, vyhledejte **Teco WEB** a nainstalujte. (Dokud integrace není ve výchozím katalogu: ⋮ → Vlastní repozitáře → `https://github.com/k4b-labs/teco_web`, typ Integrace.)
+2. Restartujte Home Assistant.
+3. **Nastavení → Zařízení a služby → Přidat integraci → Teco WEB.**
+
+Vyžaduje Home Assistant 2026.11 nebo novější.
+
+<!-- ha-marketplace:exclude-start -->
+**Ručně:** složku `custom_components/teco_web` z [posledního vydání](https://github.com/k4b-labs/teco_web/releases) zkopírujte do `/config/custom_components/teco_web` a restartujte HA.
+<!-- ha-marketplace:exclude-end -->
+
+## Okno při přidání
+
+| Pole | Význam |
+|---|---|
+| Adresa | IP nebo hostname regulátoru, případně celá adresa s portem (`http://regulator.local:8080`) |
+| Uživatelské jméno, heslo | stejné jako na webu regulátoru |
+| Předpona entit | začátek `entity_id`, např. `teco_` → `sensor.teco_tuv_teplota` |
+| Název zařízení | jak se zařízení jmenuje v HA (výchozí „Tepelné čerpadlo“) |
+| Povolit ovládání | vypnuto = všechno jen ke čtení |
+| Interval čtení | jak často číst hodnoty, 5–3600 s (výchozí 60 s) |
+
+Po přihlášení integrace projde stránky regulátoru a ukazatel ukazuje, kolik je hotovo:
+
+- **Regulátor odpovídá známé šabloně:** přečte jen potřebné stránky (zhruba minuta). Ostatní stránky projde na pozadí po přidání.
+- **Bez šablony:** projde hned všechny stránky. Podle regulátoru (počet stránek, rychlost) to může trvat i desítky minut. Časový limit není, nechte okno otevřené.
+
+Na konci ukáže shrnutí: počet stránek, proměnných, entit a ovládacích prvků.
+
+## Nastavení po přidání
+
+V **Možnostech** integrace jde změnit předponu, název zařízení, interval čtení, vypnout ovládání nebo zapnout **Přidat i ostatní nalezené proměnné** (i ty, u kterých se nepodařilo zjistit název; přidají se jako zakázané).
+
+Tlačítko **Prohledat stránky znovu** v zařízení se hodí, když instalační firma změní stránky regulátoru. Samo se to děje jednou denně.
+
+Zakázané entity najdete v zařízení v sekci **Entity → … další entity nejsou zobrazeny** nebo v **Nastavení → Entity** s filtrem na zakázané.
+
+## Šablony
+
+Šablona je soubor JSON v `custom_components/teco_web/templates/` se seznamem známých proměnných: název, typ entity, jednotka, ikona a způsob ovládání. Integrace ji použije, když na stránkách regulátoru najde aspoň 60 % jejích proměnných.
+
+Dodávané šablony:
+
+- **Exinen Smart House TZB** (tepelné čerpadlo s regulátorem Tecomat).
+
+Máte jiný regulátor a chcete pro něj šablonu? Otevřete [issue](https://github.com/k4b-labs/teco_web/issues) a přiložte **diagnostiku** integrace (Zařízení a služby → Teco WEB → ⋮ → Stáhnout diagnostiku). Heslo ani jméno v ní nejsou.
+
+## Přechod z Node-RED
+
+Pokud jste regulátor dosud četli tokem Node-RED přes MQTT:
+
+1. Přidejte integraci s jinou předponou (např. `teco_`) a porovnejte hodnoty s původními entitami.
+2. Tok v Node-RED vypněte a v HA smažte původní MQTT zařízení, aby se uvolnila jeho `entity_id`.
+3. Integraci odeberte a přidejte znovu s původní předponou. Entity dostanou stejná `entity_id`, takže historie, dashboardy i automatizace zůstanou.
+
+Dokud běží obojí, přihlašují se k regulátoru dva klienti. Kdyby se navzájem odhlašovali, nechte běžet jen jeden.
+
+## Řešení potíží
+
+- **Nelze se připojit:** zkontrolujte, že se stránky regulátoru otevřou v prohlížeči z počítače ve stejné síti jako HA.
+- **Špatné jméno nebo heslo:** použijte stejné údaje jako na webu regulátoru.
+- **Neznámý způsob přihlášení:** pošlete prosím issue s diagnostikou.
+- **Ladicí výpis:** do `configuration.yaml` přidejte
+
+  ```yaml
+  logger:
+    logs:
+      custom_components.teco_web: debug
+  ```
+
+## Podpora projektu
+
+Integrace je zdarma a s otevřeným kódem. Pokud vám šetří čas, můžete projekt podpořit přes [GitHub Sponsors](https://github.com/sponsors/k4b-labs). Jednorázově i měsíčně, GitHub si z darů od jednotlivců nebere žádný poplatek.
+
+## Upozornění
+
+Nejde o oficiální produkt firmy Teco a.s. ani výrobců tepelných čerpadel. Názvy Tecomat a Teco jsou ochranné známky svých vlastníků a jsou použity jen k označení, s jakými regulátory integrace spolupracuje. Zápis do regulátoru používáte na vlastní odpovědnost; nastavení, která zamkla instalační firma, integrace nemění.
+
+## Licence
+
+[MIT](LICENSE) © K4B Labs
+
+---
+
+## English
+
+**Teco WEB** reads and controls **Tecomat** PLC controllers (e.g. heat pumps) through their built-in **web pages**, the same pages you see in a browser. No Node-RED, MQTT or PLC program changes needed.
+
+- **Enter only the address, username and password.** The integration detects the login method (none, HTTP Basic, form with SHA1(cookie + password) or other variants), the start page and all controller pages by itself.
+- **Finds variables and controls.** Variable types come from the variable name, controls (switches, up/down arrows, direct input) from the page layout, labels from their position on the page.
+- **Templates with verified names.** When the pages match a known template, entities get verified names, units and icons. Other named variables are added as **disabled** entities you can enable with one click.
+- **Safe control.** Arrows are pressed one step at a time and the value is read back after each press; reversed arrows and PLC limits are detected. Switches are verified after writing. Control can be turned off entirely.
+- **Gentle on the PLC.** Requests are spaced out, pages are cached across restarts, and the full scan runs in the background and then once a day.
+
+**Installation:** Settings → Marketplace → search **Teco WEB** → install, restart, then Settings → Devices & services → Add integration → Teco WEB. Requires Home Assistant 2026.11 or newer.
+
+**Setup:** address, username, password, entity prefix, device name, allow control, scan interval (5–3600 s). If the controller matches a known template, setup takes about a minute; otherwise all pages are scanned during setup, which can take tens of minutes on large or slow controllers. There is no time limit and a progress bar shows how far it is.
+
+**New template or problem?** Open an [issue](https://github.com/k4b-labs/teco_web/issues) and attach the integration **diagnostics** (credentials are redacted).
+
+**Support:** if the integration saves you time, you can support it via [GitHub Sponsors](https://github.com/sponsors/k4b-labs) (no fees on donations from individuals).
+
+Not affiliated with Teco a.s. Tecomat and Teco are trademarks of their respective owners. Writing to the controller is at your own risk.

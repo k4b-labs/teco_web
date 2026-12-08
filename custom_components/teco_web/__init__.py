@@ -1,0 +1,160 @@
+"""Integrace Teco WEB: regulátory Tecomat (Teco a.s.) přes jejich webové stránky."""
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+from datetime import timedelta
+import logging
+from typing import Any
+
+import aiohttp
+
+from homeassistant.config_entries import ConfigEntry
+from homeassistant.const import CONF_HOST, CONF_PASSWORD, CONF_SCAN_INTERVAL, CONF_USERNAME
+from homeassistant.core import HomeAssistant
+from homeassistant.exceptions import ConfigEntryAuthFailed, ConfigEntryNotReady
+from homeassistant.helpers.aiohttp_client import async_create_clientsession
+from homeassistant.helpers.event import async_track_time_interval
+from homeassistant.helpers.storage import Store
+from homeassistant.util import dt as dt_util
+
+from .api import CannotConnect, InvalidAuth, TecoError, TecoWebClient
+from .const import (
+    CONF_ALL_VARIABLES, CONF_ALLOW_CONTROL, CONF_LOGIN, CONF_START_PAGE, CRAWL_GAP, CRAWL_GAP_BG, DEFAULT_SCAN_INTERVAL,
+    DOMAIN, MAX_PAGES, REQUEST_GAP, PLATFORMS, RECRAWL_INTERVAL_H, STORAGE_VERSION,
+)
+from .coordinator import TecoCoordinator
+from .model import build_entities, load_templates, match_template, pages_from_store, pages_to_store
+
+_LOGGER = logging.getLogger(__name__)
+
+
+@dataclass
+class TecoRuntime:
+    client: TecoWebClient
+    coordinator: TecoCoordinator
+    defs: list[dict]
+    template: dict | None
+    report: dict = field(default_factory=dict)
+    rescan: Any = None
+
+
+def store_for(hass: HomeAssistant, unique_id: str) -> Store:
+    return Store(hass, STORAGE_VERSION, f"{DOMAIN}.{unique_id}.pages")
+
+
+async def async_crawl_and_store(hass: HomeAssistant, client: TecoWebClient, unique_id: str, progress=None,
+                                all_variables: bool = False, full: bool = False) -> dict:
+    """Zjistí stránky a proměnné PLC a uloží výsledek (restart HA pak nemusí procházet znovu).
+
+    full=False (při přidání integrace):
+      1) rychle: jen hodnoty úvodní stránky a stránek známých ze šablon (bez vzhledu XSL),
+      2) když stránky odpovídají šabloně, stačí to; úplné prohledání pak proběhne na pozadí,
+      3) jinak (nebo s volbou "vše") se hned projdou všechny stránky i s XSL, bez časového limitu
+         (průběh se ukazuje v průvodci).
+    full=True (na pozadí po přidání a jednou denně): projdou se všechny stránky i s XSL, šetrně a bez
+      časového limitu. Najde i proměnné ze šablony na jiných stránkách a změny od instalační firmy.
+    """
+    templates = await hass.async_add_executor_job(load_templates)
+    extra = list(dict.fromkeys(e["p"] for t in templates for e in t["entities"] if e.get("p")))   # stránky známé ze šablon
+    def phase(lo: float, hi: float):
+        """progress(podíl 0..1) pro průvodce: rychlá fáze 0-10 %, úplné prohledání 10-99 %."""
+        if not progress:
+            return None
+        return lambda done, queued: progress(lo + (hi - lo) * done / max(1, done + queued))
+
+    tpl = None
+    if not full:
+        pages, failed = await client.crawl(client.start_page, extra=extra, max_pages=MAX_PAGES, gap=REQUEST_GAP,
+                                           progress=phase(0.0, 0.1), fetch_xsl=False, follow_links=False)
+        tpl = match_template(pages, templates)
+    if full:
+        pages, failed = await client.crawl(client.start_page, extra=extra, max_pages=MAX_PAGES, gap=CRAWL_GAP_BG)
+        is_full = True
+    elif tpl is None or all_variables:
+        pages, failed = await client.crawl(client.start_page, extra=extra, max_pages=MAX_PAGES, gap=CRAWL_GAP,
+                                           progress=phase(0.1, 0.99))
+        is_full = True
+    else:
+        is_full = False
+    for p in extra:                       # stránka ze šablony, která na tomto PLC není, není chyba
+        if any(x in failed.get(p, "") for x in ("HTTP 404", "bez dat")):
+            failed.pop(p)
+    _LOGGER.info("Teco WEB: prohledáno %d stránek (%s), nepřečteno: %s",
+                 len(pages), "všechny" if is_full else "jen stránky ze šablony", failed or "nic")
+    data = {"pages": pages_to_store(pages), "failed": failed, "start_page": client.start_page, "full": is_full,
+            "time": dt_util.utcnow().isoformat()}
+    await store_for(hass, unique_id).async_save(data)
+    return data
+
+
+async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
+    session = async_create_clientsession(hass, cookie_jar=aiohttp.DummyCookieJar())
+    client = TecoWebClient(session, entry.data[CONF_HOST], entry.data[CONF_USERNAME], entry.data[CONF_PASSWORD],
+                           entry.data.get(CONF_LOGIN))
+    client.start_page = entry.data.get(CONF_START_PAGE)
+    try:
+        await client.login()
+    except InvalidAuth as err:
+        raise ConfigEntryAuthFailed(str(err)) from err
+    except (CannotConnect, TecoError) as err:
+        raise ConfigEntryNotReady(str(err)) from err
+
+    store = store_for(hass, entry.unique_id)
+    saved = await store.async_load()
+    if not saved or not saved.get("pages"):
+        try:
+            saved = await async_crawl_and_store(hass, client, entry.unique_id,
+                                                all_variables=entry.options.get(CONF_ALL_VARIABLES, False))
+        except (CannotConnect, TecoError) as err:
+            raise ConfigEntryNotReady(str(err)) from err
+    pages = pages_from_store(saved["pages"])
+    templates = await hass.async_add_executor_job(load_templates)
+    defs, tpl = build_entities(pages, templates, entry.options.get(CONF_ALLOW_CONTROL, True),
+                               entry.options.get(CONF_ALL_VARIABLES, False))
+    interval = entry.options.get(CONF_SCAN_INTERVAL, DEFAULT_SCAN_INTERVAL)
+    coordinator = TecoCoordinator(hass, client, defs, interval)
+    await coordinator.async_config_entry_first_refresh()
+
+    rt = TecoRuntime(client=client, coordinator=coordinator, defs=defs, template=tpl,
+                     report={"failed": saved.get("failed"), "pages": {k: v["title"] for k, v in saved["pages"].items()}})
+
+    async def rescan(force_reload: bool = False) -> None:
+        """Projde všechny stránky (na pozadí). Když se změní seznam entit, integrace se znovu načte."""
+        try:
+            new = await async_crawl_and_store(hass, client, entry.unique_id,
+                                              all_variables=entry.options.get(CONF_ALL_VARIABLES, False), full=True)
+        except TecoError as err:
+            _LOGGER.warning("Prohledání všech stránek PLC selhalo: %s", err)
+            return
+        new_defs, _ = build_entities(pages_from_store(new["pages"]), templates,
+                                     entry.options.get(CONF_ALLOW_CONTROL, True), entry.options.get(CONF_ALL_VARIABLES, False))
+        changed = {(d["d"], d["k"], d["n"], d["p"]) for d in new_defs} != {(d["d"], d["k"], d["n"], d["p"]) for d in defs}
+        if changed:
+            _LOGGER.info("Teco WEB: po prohledání všech stránek se mění entity (%d -> %d), načítám znovu",
+                         len(defs), len(new_defs))
+        if force_reload or changed:
+            hass.config_entries.async_schedule_reload(entry.entry_id)
+
+    rt.rescan = rescan
+    entry.runtime_data = rt
+    entry.async_on_unload(async_track_time_interval(
+        hass, lambda now: entry.async_create_background_task(hass, rescan(), "teco_web_rescan"),
+        timedelta(hours=RECRAWL_INTERVAL_H)))
+    if not saved.get("full"):
+        # při přidání se četly jen stránky ze šablony: zbytek projít hned na pozadí (entity už fungují)
+        entry.async_create_background_task(hass, rescan(), "teco_web_full_scan")
+    entry.async_on_unload(entry.add_update_listener(_async_options_updated))
+    await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
+    return True
+
+
+async def _async_options_updated(hass: HomeAssistant, entry: ConfigEntry) -> None:
+    await hass.config_entries.async_reload(entry.entry_id)
+
+
+async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
+    return await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
+
+
+async def async_remove_entry(hass: HomeAssistant, entry: ConfigEntry) -> None:
+    await store_for(hass, entry.unique_id).async_remove()
