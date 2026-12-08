@@ -64,5 +64,25 @@
         }
       }
     }
+  },
+  "services": {
+    "step": {
+      "name": "Step",
+      "description": "Change the value by one step up or down, like pressing the arrow on the controller page.",
+      "fields": {
+        "direction": {
+          "name": "Direction",
+          "description": "Up or down."
+        }
+      }
+    }
+  },
+  "selector": {
+    "direction": {
+      "options": {
+        "up": "Up",
+        "down": "Down"
+      }
+    }
   }
 }
