@@ -146,11 +146,12 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         entry.async_create_background_task(hass, rescan(), "teco_web_full_scan")
     entry.async_on_unload(entry.add_update_listener(_async_options_updated))
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
-    _sync_entity_ids(hass, entry, defs)
+    _sync_entity_ids(hass, entry, defs, tpl, bool(saved.get("full")))
     return True
 
 
-def _sync_entity_ids(hass: HomeAssistant, entry: ConfigEntry, defs: list[dict]) -> None:
+def _sync_entity_ids(hass: HomeAssistant, entry: ConfigEntry, defs: list[dict], tpl: dict | None = None,
+                     full: bool = True) -> None:
     """Srovná entity_id se zvolenou předponou.
 
     HA si pamatuje entity_id i po odebrání integrace a při novém přidání je obnoví (např. starou
@@ -161,10 +162,18 @@ def _sync_entity_ids(hass: HomeAssistant, entry: ConfigEntry, defs: list[dict]) 
     reg = er.async_get(hass)
     prefix = entry.options.get(CONF_PREFIX, "")
     keys = {f"{entry.unique_id}_{d['k']}": d["k"] for d in defs}
+    tpl_keys = {e["k"] for e in (tpl or {}).get("entities", [])}
     busy = []
+    removed = 0
     for ent in er.async_entries_for_config_entry(reg, entry.entry_id):
         k = keys.get(ent.unique_id)
         if not k:
+            # entita mimo šablonu, kterou integrace už nevytváří (např. po vypnutí volby "Přidat i ostatní…"):
+            # odebrat. Entity ze šablony zůstávají (stránka mohla být jen dočasně nedostupná).
+            k_old = ent.unique_id.removeprefix(f"{entry.unique_id}_")
+            if full and k_old != "rescan" and k_old not in tpl_keys:
+                reg.async_remove(ent.entity_id)
+                removed += 1
             continue
         domain, obj = ent.entity_id.split(".", 1)
         want = f"{domain}.{slug(prefix + k)}"
@@ -174,6 +183,8 @@ def _sync_entity_ids(hass: HomeAssistant, entry: ConfigEntry, defs: list[dict]) 
             busy.append(want)
             continue
         reg.async_update_entity(ent.entity_id, new_entity_id=want)
+    if removed:
+        _LOGGER.info("Teco WEB: odebráno %d entit, které už integrace nevytváří", removed)
     if busy:
         _LOGGER.warning("Teco WEB: %d entit nejde přejmenovat na předponu '%s', protože jejich entity_id už "
                         "používá jiná entita (např. %s). Odstraňte ji (třeba staré zařízení z MQTT) a "

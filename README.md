@@ -19,7 +19,7 @@ Integrace pro Home Assistant, která čte a ovládá regulátory **Tecomat** (na
 
 - **Stačí adresa, jméno a heslo.** Integrace si sama zjistí způsob přihlášení (bez přihlášení, HTTP Basic, formulář s heslem jako SHA1(cookie + heslo) i jiné varianty), úvodní stránku a všechny stránky regulátoru.
 - **Najde proměnné a ovládání.** Typ proměnné pozná z jejího názvu, ovládací prvky (přepínače, šipky nahoru/dolů, přímé zadání hodnoty) z vzhledu stránky a popisky podle polohy na stránce.
-- **Šablony s ověřenými názvy.** Když stránky odpovídají známé šabloně, entity dostanou ověřené názvy, jednotky a ikony. Ostatní pojmenované proměnné se přidají jako **zakázané** entity, takže si je povolíte jedním kliknutím.
+- **Šablony s ověřenými názvy.** Když stránky odpovídají známé šabloně, entity dostanou ověřené názvy, jednotky a ikony. Další proměnné, které v šabloně nejsou, přidá jen volba **Přidat i ostatní nalezené proměnné** (jako zakázané entity).
 - **Bezpečné ovládání.** Šipky se „mačkají“ po jednom a po každém stisku se hodnota přečte zpět. Integrace pozná obráceně zapojené šipky i limit PLC. Přepínače se po zápisu ověří. Ovládání jde v nastavení úplně vypnout.
 - **Šetrná k regulátoru.** Mezi požadavky dělá pauzy, stránky si uloží (restart HA je znovu neprochází) a úplné prohledání pouští na pozadí a pak jednou denně.
 
@@ -59,7 +59,7 @@ Na konci ukáže shrnutí: počet stránek, proměnných, entit a ovládacích p
 
 ## Nastavení po přidání
 
-V **Možnostech** integrace jde změnit předponu, název zařízení, interval čtení, vypnout ovládání nebo zapnout **Přidat i ostatní nalezené proměnné** (i ty, u kterých se nepodařilo zjistit název; přidají se jako zakázané).
+V **Možnostech** integrace jde změnit předponu, název zařízení, interval čtení, vypnout ovládání nebo zapnout **Přidat i ostatní nalezené proměnné** (proměnné mimo šablonu; přidají se jako zakázané a po vypnutí volby se zase odeberou).
 
 Tlačítko **Prohledat stránky znovu** v zařízení se hodí, když instalační firma změní stránky regulátoru. Samo se to děje jednou denně.
 
@@ -118,7 +118,7 @@ Nejde o oficiální produkt firmy Teco a.s. ani výrobců tepelných čerpadel. 
 
 - **Enter only the address, username and password.** The integration detects the login method (none, HTTP Basic, form with SHA1(cookie + password) or other variants), the start page and all controller pages by itself.
 - **Finds variables and controls.** Variable types come from the variable name, controls (switches, up/down arrows, direct input) from the page layout, labels from their position on the page.
-- **Templates with verified names.** When the pages match a known template, entities get verified names, units and icons. Other named variables are added as **disabled** entities you can enable with one click.
+- **Templates with verified names.** When the pages match a known template, entities get verified names, units and icons. Other variables are added only with the option **Also add other found variables** (as disabled entities).
 - **Safe control.** Arrows are pressed one step at a time and the value is read back after each press; reversed arrows and PLC limits are detected. Switches are verified after writing. Control can be turned off entirely.
 - **Gentle on the PLC.** Requests are spaced out, pages are cached across restarts, and the full scan runs in the background and then once a day.
 

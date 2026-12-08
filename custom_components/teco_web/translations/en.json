@@ -56,8 +56,11 @@
           "prefix": "Entity prefix",
           "device_name": "Device name",
           "allow_control": "Allow control (write to controller)",
-          "all_variables": "Also add other found variables (unnamed)",
+          "all_variables": "Also add other found variables (as disabled entities)",
           "scan_interval": "Scan interval (s)"
+        },
+        "data_description": {
+          "all_variables": "Variables that are not in a known template. They are added disabled; enable only the ones you want. Turning this off removes them again."
         }
       }
     }
