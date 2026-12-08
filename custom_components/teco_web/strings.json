@@ -14,7 +14,7 @@
           "scan_interval": "Scan interval (s)"
         },
         "data_description": {
-          "host": "E.g. 192.168.1.50 or http://controller.local:8080",
+          "host": "E.g. 192.168.1.50 or controller.local:8080",
           "prefix": "Start of entity_id, e.g. tc_ → sensor.tc_tuv_teplota. May be empty.",
           "allow_control": "Off = everything read-only.",
           "scan_interval": "How often to read the controller pages (5–3600 s)."

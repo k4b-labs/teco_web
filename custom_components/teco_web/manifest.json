@@ -1,6 +1,10 @@
 {
   "domain": "teco_web",
   "name": "Teco WEB",
+  "categories": [
+    "climate.heat_pumps_air_conditioning",
+    "climate.thermostats_heating"
+  ],
   "codeowners": [
     "@k4b-labs"
   ],
@@ -10,5 +14,5 @@
   "iot_class": "local_polling",
   "issue_tracker": "https://github.com/k4b-labs/teco_web/issues",
   "requirements": [],
-  "version": "0.2.0"
+  "version": "0.2.1"
 }
