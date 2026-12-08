@@ -56,8 +56,11 @@
           "prefix": "Předpona entit",
           "device_name": "Název zařízení",
           "allow_control": "Povolit ovládání (zápis do regulátoru)",
-          "all_variables": "Přidat i ostatní nalezené proměnné (bez názvu)",
+          "all_variables": "Přidat i ostatní nalezené proměnné (jako zakázané entity)",
           "scan_interval": "Interval čtení (s)"
+        },
+        "data_description": {
+          "all_variables": "Proměnné, které nejsou ve známé šabloně. Přidají se jako zakázané, povolíte si jen ty, které chcete. Po vypnutí se zase odeberou."
         }
       }
     }

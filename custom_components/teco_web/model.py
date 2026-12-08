@@ -190,8 +190,8 @@ def build_entities(pages: dict[str, Page], templates: list[dict], allow_control:
                 d.pop("w", None)
             out.append(d)
     # ostatní proměnné (nejsou v šabloně):
-    #  - s názvem ze stránky: bez šablony zapnuté, se šablonou přidané jako zakázané (uživatel si je povolí),
-    #  - bez názvu: jen s volbou "Přidat i ostatní nalezené proměnné", vždy zakázané.
+    #  - se šablonou: jen s volbou "Přidat i ostatní nalezené proměnné", vždy jako zakázané,
+    #  - bez šablony: pojmenované zapnuté, nepojmenované jen s volbou a zakázané.
     for rk, lst in occ.items():
         if rk in used or rk in protect or not re.match(r"^r\d", rk):
             continue
@@ -199,7 +199,8 @@ def build_entities(pages: dict[str, Page], templates: list[dict], allow_control:
         if var.role in ("arrow", "button", "hidden"):
             continue
         named = bool(var.label or _states_name(var)) and var.role in ("display", "switch", "indicator", "edit")
-        if not (named or all_variables):
+        # se šablonou jen s volbou "Přidat i ostatní…", bez šablony stačí, že proměnná má název
+        if not (all_variables or (tpl is None and named)):
             continue
         d = _auto_def(page, var, allow_control)
         if not d:
