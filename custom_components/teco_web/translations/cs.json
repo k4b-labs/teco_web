@@ -14,7 +14,7 @@
           "scan_interval": "Interval čtení (s)"
         },
         "data_description": {
-          "host": "Např. 192.168.1.50 nebo http://regulator.local:8080",
+          "host": "Např. 192.168.1.50 nebo regulator.local:8080",
           "prefix": "Začátek entity_id, např. tc_ → sensor.tc_tuv_teplota. Může být prázdná.",
           "allow_control": "Vypnuto = vše jen ke čtení.",
           "scan_interval": "Jak často číst stránky regulátoru (5–3600 s)."
