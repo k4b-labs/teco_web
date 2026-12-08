@@ -12,6 +12,7 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import CONF_HOST, CONF_PASSWORD, CONF_SCAN_INTERVAL, CONF_USERNAME
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import ConfigEntryAuthFailed, ConfigEntryNotReady
+from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.aiohttp_client import async_create_clientsession
 from homeassistant.helpers.event import async_track_time_interval
 from homeassistant.helpers.storage import Store
@@ -19,11 +20,11 @@ from homeassistant.util import dt as dt_util
 
 from .api import CannotConnect, InvalidAuth, TecoError, TecoWebClient
 from .const import (
-    CONF_ALL_VARIABLES, CONF_ALLOW_CONTROL, CONF_LOGIN, CONF_START_PAGE, CRAWL_GAP, CRAWL_GAP_BG, DEFAULT_SCAN_INTERVAL,
+    CONF_ALL_VARIABLES, CONF_ALLOW_CONTROL, CONF_LOGIN, CONF_PREFIX, CONF_START_PAGE, CRAWL_GAP, CRAWL_GAP_BG, DEFAULT_SCAN_INTERVAL,
     DOMAIN, MAX_PAGES, REQUEST_GAP, PLATFORMS, RECRAWL_INTERVAL_H, STORAGE_VERSION,
 )
 from .coordinator import TecoCoordinator
-from .model import build_entities, load_templates, match_template, pages_from_store, pages_to_store
+from .model import slug, build_entities, load_templates, match_template, pages_from_store, pages_to_store
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -145,7 +146,38 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         entry.async_create_background_task(hass, rescan(), "teco_web_full_scan")
     entry.async_on_unload(entry.add_update_listener(_async_options_updated))
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
+    _sync_entity_ids(hass, entry, defs)
     return True
+
+
+def _sync_entity_ids(hass: HomeAssistant, entry: ConfigEntry, defs: list[dict]) -> None:
+    """Srovná entity_id se zvolenou předponou.
+
+    HA si pamatuje entity_id i po odebrání integrace a při novém přidání je obnoví (např. starou
+    předponu teco_), stejně tak změna předpony v Možnostech by se jinak neprojevila. Přejmenuje se
+    jen entity_id, které má tvar <cokoli>_<klíč> (tedy nebylo ručně změněné uživatelem) a jen když
+    je cílové entity_id volné.
+    """
+    reg = er.async_get(hass)
+    prefix = entry.options.get(CONF_PREFIX, "")
+    keys = {f"{entry.unique_id}_{d['k']}": d["k"] for d in defs}
+    busy = []
+    for ent in er.async_entries_for_config_entry(reg, entry.entry_id):
+        k = keys.get(ent.unique_id)
+        if not k:
+            continue
+        domain, obj = ent.entity_id.split(".", 1)
+        want = f"{domain}.{slug(prefix + k)}"
+        if ent.entity_id == want or not (obj == slug(k) or obj.endswith("_" + slug(k))):
+            continue
+        if reg.async_get(want) or hass.states.get(want):
+            busy.append(want)
+            continue
+        reg.async_update_entity(ent.entity_id, new_entity_id=want)
+    if busy:
+        _LOGGER.warning("Teco WEB: %d entit nejde přejmenovat na předponu '%s', protože jejich entity_id už "
+                        "používá jiná entita (např. %s). Odstraňte ji (třeba staré zařízení z MQTT) a "
+                        "načtěte integraci znovu.", len(busy), prefix, ", ".join(busy[:3]))
 
 
 async def _async_options_updated(hass: HomeAssistant, entry: ConfigEntry) -> None:
