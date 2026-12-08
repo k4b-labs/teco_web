@@ -64,5 +64,25 @@
         }
       }
     }
+  },
+  "services": {
+    "step": {
+      "name": "Krok",
+      "description": "Změní hodnotu o jeden krok nahoru nebo dolů, jako stisk šipky na stránce regulátoru.",
+      "fields": {
+        "direction": {
+          "name": "Směr",
+          "description": "Nahoru nebo dolů."
+        }
+      }
+    }
+  },
+  "selector": {
+    "direction": {
+      "options": {
+        "up": "Nahoru",
+        "down": "Dolů"
+      }
+    }
   }
 }

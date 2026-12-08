@@ -65,6 +65,20 @@ Tlačítko **Prohledat stránky znovu** v zařízení se hodí, když instalačn
 
 Zakázané entity najdete v zařízení v sekci **Entity → … další entity nejsou zobrazeny** nebo v **Nastavení → Entity** s filtrem na zakázané.
 
+## Šipky v dashboardu
+
+Pro vlastní tlačítka „nahoru / dolů“ je akce **`teco_web.step`**. Změní hodnotu o jeden krok, stejně jako stisk šipky na stránce regulátoru. Rychlé opakované kliknutí se sčítá.
+
+```yaml
+tap_action:
+  action: perform-action
+  perform_action: teco_web.step
+  target:
+    entity_id: number.teco_tuv_pozadovana_teplota
+  data:
+    direction: up   # nebo down
+```
+
 ## Šablony
 
 Šablona je soubor JSON v `custom_components/teco_web/templates/` se seznamem známých proměnných: název, typ entity, jednotka, ikona a způsob ovládání. Integrace ji použije, když na stránkách regulátoru najde aspoň 60 % jejích proměnných.

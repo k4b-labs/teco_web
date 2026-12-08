@@ -1,0 +1,15 @@
+step:
+  target:
+    entity:
+      integration: teco_web
+      domain: number
+  fields:
+    direction:
+      required: true
+      example: up
+      selector:
+        select:
+          options:
+            - up
+            - down
+          translation_key: direction
