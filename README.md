@@ -6,7 +6,6 @@
   <a href="https://my.home-assistant.io/redirect/marketplace_repository/?owner=k4b-labs&repository=teco_web&category=integration"><img src="https://my.home-assistant.io/badges/marketplace_repository.svg" alt="Open in Home Assistant Marketplace"></a>
   <a href="https://github.com/k4b-labs/teco_web/releases"><img src="https://img.shields.io/github/v/release/k4b-labs/teco_web" alt="Release"></a>
   <a href="LICENSE"><img src="https://img.shields.io/github/license/k4b-labs/teco_web" alt="License"></a>
-  <a href="https://github.com/sponsors/k4b-labs"><img src="https://img.shields.io/badge/podpořit-GitHub%20Sponsors-ea4aaa?logo=githubsponsors" alt="GitHub Sponsors"></a>
 </p>
 
 # Teco WEB
@@ -14,6 +13,11 @@
 Integrace pro Home Assistant, která čte a ovládá regulátory **Tecomat** (např. tepelná čerpadla) přes jejich **webové stránky**, stejné, jaké vidíte v prohlížeči. Nepotřebuje Node-RED, MQTT ani úpravy programu v PLC.
 
 *English version below.*
+
+<p align="center">
+  Líbí se vám moje práce? Budu rád za jakoukoli podporu. ❤️<br>
+  <a href="https://github.com/sponsors/k4b-labs"><img src="https://img.shields.io/badge/Podpořit_na-GitHub_Sponsors-ea4aaa?style=for-the-badge&logo=githubsponsors&logoColor=white" alt="Podpořit na GitHub Sponsors"></a>
+</p>
 
 ## Co umí
 
@@ -89,16 +93,6 @@ Dodávané šablony:
 
 Máte jiný regulátor a chcete pro něj šablonu? Otevřete [issue](https://github.com/k4b-labs/teco_web/issues) a přiložte **diagnostiku** integrace (Zařízení a služby → Teco WEB → ⋮ → Stáhnout diagnostiku). Heslo ani jméno v ní nejsou.
 
-## Přechod z Node-RED
-
-Pokud jste regulátor dosud četli tokem Node-RED přes MQTT:
-
-1. Přidejte integraci s jinou předponou (např. `teco_`) a porovnejte hodnoty s původními entitami.
-2. Tok v Node-RED vypněte a v HA smažte původní MQTT zařízení, aby se uvolnila jeho `entity_id`.
-3. Integraci odeberte a přidejte znovu s původní předponou. Entity dostanou stejná `entity_id`, takže historie, dashboardy i automatizace zůstanou.
-
-Dokud běží obojí, přihlašují se k regulátoru dva klienti. Kdyby se navzájem odhlašovali, nechte běžet jen jeden.
-
 ## Řešení potíží
 
 - **Nelze se připojit:** zkontrolujte, že se stránky regulátoru otevřou v prohlížeči z počítače ve stejné síti jako HA.
@@ -114,7 +108,9 @@ Dokud běží obojí, přihlašují se k regulátoru dva klienti. Kdyby se navz�
 
 ## Podpora projektu
 
-Integrace je zdarma a s otevřeným kódem. Pokud vám šetří čas, můžete projekt podpořit přes [GitHub Sponsors](https://github.com/sponsors/k4b-labs). Jednorázově i měsíčně, GitHub si z darů od jednotlivců nebere žádný poplatek.
+Integrace je zdarma a s otevřeným kódem. Pokud se vám moje práce líbí a šetří vám čas, budu rád za podporu přes GitHub Sponsors. Jednorázově i měsíčně, GitHub si z darů od jednotlivců nebere žádný poplatek.
+
+<p align="center"><a href="https://github.com/sponsors/k4b-labs"><img src="https://img.shields.io/badge/Podpořit_na-GitHub_Sponsors-ea4aaa?style=for-the-badge&logo=githubsponsors&logoColor=white" alt="Podpořit na GitHub Sponsors"></a></p>
 
 ## Upozornění
 
@@ -142,6 +138,8 @@ Nejde o oficiální produkt firmy Teco a.s. ani výrobců tepelných čerpadel. 
 
 **New template or problem?** Open an [issue](https://github.com/k4b-labs/teco_web/issues) and attach the integration **diagnostics** (credentials are redacted).
 
-**Support:** if the integration saves you time, you can support it via [GitHub Sponsors](https://github.com/sponsors/k4b-labs) (no fees on donations from individuals).
+**Support:** if you like my work and the integration saves you time, I'll be glad for your support via GitHub Sponsors (one-time or monthly, no fees on donations from individuals).
+
+<p align="center"><a href="https://github.com/sponsors/k4b-labs"><img src="https://img.shields.io/badge/Sponsor_on-GitHub_Sponsors-ea4aaa?style=for-the-badge&logo=githubsponsors&logoColor=white" alt="Sponsor on GitHub Sponsors"></a></p>
 
 Not affiliated with Teco a.s. Tecomat and Teco are trademarks of their respective owners. Writing to the controller is at your own risk.
