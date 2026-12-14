@@ -115,7 +115,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     defs, tpl = build_entities(pages, templates, entry.options.get(CONF_ALLOW_CONTROL, True),
                                entry.options.get(CONF_ALL_VARIABLES, False))
     interval = entry.options.get(CONF_SCAN_INTERVAL, DEFAULT_SCAN_INTERVAL)
-    coordinator = TecoCoordinator(hass, client, defs, interval)
+    coordinator = TecoCoordinator(hass, client, defs, interval, config_entry=entry)
     await coordinator.async_config_entry_first_refresh()
 
     rt = TecoRuntime(client=client, coordinator=coordinator, defs=defs, template=tpl,

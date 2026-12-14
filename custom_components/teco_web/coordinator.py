@@ -7,7 +7,7 @@ import logging
 import re
 
 from homeassistant.core import HomeAssistant
-from homeassistant.exceptions import HomeAssistantError
+from homeassistant.exceptions import ConfigEntryAuthFailed, HomeAssistantError
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 
 from .api import CannotConnect, InvalidAuth, TecoError, TecoWebClient
@@ -51,8 +51,10 @@ def convert(d: dict, raw: str | None):
 class TecoCoordinator(DataUpdateCoordinator[dict[str, dict[str, str]]]):
     """data = {stránka: {proměnná: surová hodnota}}."""
 
-    def __init__(self, hass: HomeAssistant, client: TecoWebClient, defs: list[dict], interval: int) -> None:
-        super().__init__(hass, _LOGGER, name=DOMAIN, update_interval=timedelta(seconds=interval))
+    def __init__(self, hass: HomeAssistant, client: TecoWebClient, defs: list[dict], interval: int,
+                 config_entry=None) -> None:
+        super().__init__(hass, _LOGGER, config_entry=config_entry, name=DOMAIN,
+                         update_interval=timedelta(seconds=interval))
         self.client = client
         self.defs = defs
         self.pages = list(dict.fromkeys(d["p"] for d in defs))
@@ -65,7 +67,8 @@ class TecoCoordinator(DataUpdateCoordinator[dict[str, dict[str, str]]]):
             try:
                 data[page] = parse_values(await self.client.read_page(page))
             except InvalidAuth as err:
-                raise UpdateFailed(f"Přihlášení k PLC selhalo: {err}") from err
+                # HA pak sám nabídne zadání nového jména a hesla (reauth)
+                raise ConfigEntryAuthFailed(f"Přihlášení k PLC selhalo: {err}") from err
             except CannotConnect as err:
                 raise UpdateFailed(f"PLC je nedostupné: {err}") from err
             except TecoError as err:

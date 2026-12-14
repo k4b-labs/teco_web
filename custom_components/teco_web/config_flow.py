@@ -12,6 +12,7 @@ from homeassistant.config_entries import ConfigEntry, ConfigFlow, ConfigFlowResu
 from homeassistant.const import CONF_HOST, CONF_PASSWORD, CONF_SCAN_INTERVAL, CONF_USERNAME
 from homeassistant.core import callback
 from homeassistant.helpers.aiohttp_client import async_create_clientsession
+from homeassistant.helpers.selector import TextSelector, TextSelectorConfig, TextSelectorType
 
 from . import async_crawl_and_store
 from .api import CannotConnect, InvalidAuth, TecoError, TecoWebClient, UnknownLogin, normalize_base
@@ -25,11 +26,14 @@ from .model import build_entities, load_templates, pages_from_store
 _LOGGER = logging.getLogger(__name__)
 
 
+_PASSWORD = TextSelector(TextSelectorConfig(type=TextSelectorType.PASSWORD))
+
+
 def _user_schema(d: dict) -> vol.Schema:
     return vol.Schema({
         vol.Required(CONF_HOST, default=d.get(CONF_HOST, "")): str,
         vol.Required(CONF_USERNAME, default=d.get(CONF_USERNAME, "")): str,
-        vol.Required(CONF_PASSWORD): str,
+        vol.Required(CONF_PASSWORD): _PASSWORD,
         vol.Optional(CONF_PREFIX, default=d.get(CONF_PREFIX, DEFAULT_PREFIX)): str,
         vol.Optional(CONF_DEVICE_NAME, default=d.get(CONF_DEVICE_NAME, DEFAULT_NAME)): str,
         vol.Optional(CONF_ALLOW_CONTROL, default=d.get(CONF_ALLOW_CONTROL, True)): bool,
@@ -157,7 +161,7 @@ class TecoWebConfigFlow(ConfigFlow, domain=DOMAIN):
                     CONF_LOGIN: client.login_form.as_dict()})
         return self.async_show_form(step_id="reauth_confirm", errors=errors, data_schema=vol.Schema({
             vol.Required(CONF_USERNAME, default=entry.data.get(CONF_USERNAME, "")): str,
-            vol.Required(CONF_PASSWORD): str}))
+            vol.Required(CONF_PASSWORD): _PASSWORD}))
 
     @staticmethod
     @callback
