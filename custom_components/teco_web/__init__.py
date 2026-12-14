@@ -24,6 +24,7 @@ from .const import (
     DOMAIN, MAX_PAGES, REQUEST_GAP, PLATFORMS, RECRAWL_INTERVAL_H, STORAGE_VERSION,
 )
 from .coordinator import TecoCoordinator
+from .support import async_setup_support
 from .model import slug, build_entities, load_templates, match_template, pages_from_store, pages_to_store
 
 _LOGGER = logging.getLogger(__name__)
@@ -100,6 +101,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     except (CannotConnect, TecoError) as err:
         raise ConfigEntryNotReady(str(err)) from err
 
+    await async_setup_support(hass, DOMAIN, "Teco WEB")
     store = store_for(hass, entry.unique_id)
     saved = await store.async_load()
     if not saved or not saved.get("pages"):

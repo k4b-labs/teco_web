@@ -108,7 +108,7 @@ Máte jiný regulátor a chcete pro něj šablonu? Otevřete [issue](https://git
 
 ## Podpora projektu
 
-Integrace je zdarma a s otevřeným kódem. Pokud se vám moje práce líbí a šetří vám čas, budu rád za podporu přes GitHub Sponsors. Jednorázově i měsíčně, GitHub si z darů od jednotlivců nebere žádný poplatek.
+Integrace je zdarma a s otevřeným kódem. Pokud se vám moje práce líbí a šetří vám čas, budu rád za podporu přes GitHub Sponsors. Jednorázově i měsíčně, GitHub si z darů od jednotlivců nebere žádný poplatek. Integrace jednou za měsíc připomene podporu upozorněním; vypnete ho v nastavení integrace (Nastavit).
 
 <p align="center"><a href="https://github.com/sponsors/k4b-labs"><img src="https://img.shields.io/badge/Podpořit_na-GitHub_Sponsors-ea4aaa?style=for-the-badge&logo=githubsponsors&logoColor=white" alt="Podpořit na GitHub Sponsors"></a></p>
 
@@ -138,7 +138,7 @@ Nejde o oficiální produkt firmy Teco a.s. ani výrobců tepelných čerpadel. 
 
 **New template or problem?** Open an [issue](https://github.com/k4b-labs/teco_web/issues) and attach the integration **diagnostics** (credentials are redacted).
 
-**Support:** if you like my work and the integration saves you time, I'll be glad for your support via GitHub Sponsors (one-time or monthly, no fees on donations from individuals).
+**Support:** if you like my work and the integration saves you time, I'll be glad for your support via GitHub Sponsors (one-time or monthly, no fees on donations from individuals). A reminder notification shows once a month; turn it off in the integration options.
 
 <p align="center"><a href="https://github.com/sponsors/k4b-labs"><img src="https://img.shields.io/badge/Sponsor_on-GitHub_Sponsors-ea4aaa?style=for-the-badge&logo=githubsponsors&logoColor=white" alt="Sponsor on GitHub Sponsors"></a></p>
 

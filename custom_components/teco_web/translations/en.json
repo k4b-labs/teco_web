@@ -57,10 +57,12 @@
           "device_name": "Device name",
           "allow_control": "Allow control (write to controller)",
           "all_variables": "Also add other found variables (as disabled entities)",
-          "scan_interval": "Scan interval (s)"
+          "scan_interval": "Scan interval (s)",
+          "support_reminder": "Remind me about supporting the project (once a month)"
         },
         "data_description": {
-          "all_variables": "Variables that are not in a known template. They are added disabled; enable only the ones you want. Turning this off removes them again."
+          "all_variables": "Variables that are not in a known template. They are added disabled; enable only the ones you want. Turning this off removes them again.",
+          "support_reminder": "A notification with a GitHub Sponsors link, at most once every 30 days."
         }
       }
     }

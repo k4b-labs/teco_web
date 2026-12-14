@@ -15,6 +15,7 @@ from homeassistant.helpers.aiohttp_client import async_create_clientsession
 
 from . import async_crawl_and_store
 from .api import CannotConnect, InvalidAuth, TecoError, TecoWebClient, UnknownLogin, normalize_base
+from .support import CONF_SUPPORT_REMINDER
 from .const import (
     CONF_ALL_VARIABLES, CONF_ALLOW_CONTROL, CONF_DEVICE_NAME, CONF_LOGIN, CONF_PREFIX, CONF_START_PAGE,
     DEFAULT_NAME, DEFAULT_PREFIX, DEFAULT_SCAN_INTERVAL, DOMAIN,
@@ -176,4 +177,5 @@ class TecoWebOptionsFlow(OptionsFlow):
             vol.Optional(CONF_ALL_VARIABLES, default=o.get(CONF_ALL_VARIABLES, False)): bool,
             vol.Optional(CONF_SCAN_INTERVAL, default=o.get(CONF_SCAN_INTERVAL, DEFAULT_SCAN_INTERVAL)):
                 vol.All(vol.Coerce(int), vol.Range(min=5, max=3600)),
+            vol.Optional(CONF_SUPPORT_REMINDER, default=o.get(CONF_SUPPORT_REMINDER, True)): bool,
         }))
