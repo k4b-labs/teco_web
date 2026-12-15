@@ -8,11 +8,127 @@
   <a href="LICENSE"><img src="https://img.shields.io/github/license/k4b-labs/teco_web" alt="License"></a>
 </p>
 
+<p align="center">
+  Do you like my work? I'll be glad for any support. ❤️<br>
+  <a href="https://github.com/sponsors/k4b-labs"><img src="https://img.shields.io/badge/Sponsor_on-GitHub_Sponsors-ea4aaa?style=for-the-badge&logo=githubsponsors&logoColor=white" alt="Sponsor on GitHub Sponsors"></a>
+</p>
+
 # Teco WEB
 
-Integrace pro Home Assistant, která čte a ovládá regulátory **Tecomat** (např. tepelná čerpadla) přes jejich **webové stránky**, stejné, jaké vidíte v prohlížeči. Nepotřebuje Node-RED, MQTT ani úpravy programu v PLC.
+*[Česky ↓](#cesky)*
 
-*English version below.*
+A Home Assistant integration that reads and controls **Tecomat** PLC controllers (e.g. heat pumps) through their built-in **web pages**, the same pages you see in a browser. No Node-RED, MQTT or PLC program changes needed.
+
+## Features
+
+- **Enter only the address, username and password.** The integration detects the login method (none, HTTP Basic, form with a SHA1(cookie + password) hash and other variants), the start page and all controller pages by itself.
+- **Finds variables and controls.** Variable types come from the variable name, controls (switches, up/down arrows, direct value input) from the page layout, labels from their position on the page.
+- **Templates with verified names.** When the pages match a known template, entities get verified names, units and icons. Other variables that are not in the template are added only with the option **Also add other found variables** (as disabled entities).
+- **Safe control.** Arrows are pressed one step at a time and the value is read back after each press. The integration detects reversed arrows and the PLC limit. Switches are verified after writing. Control can be turned off completely in the settings.
+- **Gentle on the PLC.** Requests are spaced out, pages are cached (a HA restart does not scan them again) and the full scan runs in the background and then once a day.
+
+Supported platforms: sensor, binary sensor, switch, number, select, button.
+
+## Installation
+
+[![Open in Marketplace](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=k4b-labs&repository=teco_web&category=integration)
+
+1. **Settings → Marketplace**, search for **Teco WEB** and install it. (Until the integration is in the default catalog: ⋮ → Custom repositories → `https://github.com/k4b-labs/teco_web`, type Integration.)
+2. Restart Home Assistant.
+3. **Settings → Devices & services → Add integration → Teco WEB.**
+
+Requires Home Assistant 2026.11 or newer.
+
+<!-- ha-marketplace:exclude-start -->
+**Manual:** copy the `custom_components/teco_web` folder from the [latest release](https://github.com/k4b-labs/teco_web/releases) to `/config/custom_components/teco_web` and restart HA.
+<!-- ha-marketplace:exclude-end -->
+
+## Setup dialog
+
+| Field | Meaning |
+|---|---|
+| Address | IP or hostname of the controller, or a full address with port (`http://regulator.local:8080`) |
+| Username, password | the same as on the controller's web page |
+| Entity prefix | beginning of the `entity_id`, e.g. `teco_` → `sensor.teco_tuv_teplota` |
+| Device name | how the device is named in HA (default "Heat pump") |
+| Allow control | off = everything is read-only |
+| Scan interval | how often to read values, 5–3600 s (default 60 s) |
+
+After login the integration goes through the controller's pages and a progress bar shows how far it is:
+
+- **The controller matches a known template:** only the necessary pages are read (about a minute). The other pages are scanned in the background after setup.
+- **No template:** all pages are scanned right away. Depending on the controller (number of pages, speed) this can take tens of minutes. There is no time limit, keep the dialog open.
+
+At the end a summary shows the number of pages, variables, entities and controls.
+
+## Options after setup
+
+In the integration **Options** you can change the prefix, device name and scan interval, turn control off, or turn on **Also add other found variables** (variables outside the template; they are added as disabled and removed again when the option is turned off).
+
+The **Rescan pages** button on the device is useful when the installer changes the controller's pages. It also happens automatically once a day.
+
+Disabled entities are found on the device under **Entities → … additional entities are not shown**, or in **Settings → Entities** with the filter for disabled entities.
+
+## Arrows in a dashboard
+
+For your own "up / down" buttons there is the **`teco_web.step`** action. It changes the value by one step, just like pressing the arrow on the controller's page. Quick repeated clicks add up.
+
+```yaml
+tap_action:
+  action: perform-action
+  perform_action: teco_web.step
+  target:
+    entity_id: number.teco_tuv_pozadovana_teplota
+  data:
+    direction: up   # or down
+```
+
+## Templates
+
+A template is a JSON file in `custom_components/teco_web/templates/` with a list of known variables: name, entity type, unit, icon and way of control. The integration uses it when it finds at least 60 % of its variables on the controller's pages.
+
+Included templates:
+
+- **Exinen Smart House TZB** (heat pump with a Tecomat controller).
+
+Do you have a different controller and want a template for it? Open an [issue](https://github.com/k4b-labs/teco_web/issues) and attach the integration **diagnostics** (Devices & services → Teco WEB → ⋮ → Download diagnostics). Neither password nor username is in it.
+
+## Troubleshooting
+
+- **Cannot connect:** check that the controller's pages open in a browser on a computer in the same network as HA.
+- **Wrong username or password:** use the same credentials as on the controller's web page.
+- **Unknown login method:** please open an issue with the diagnostics.
+- **Debug log:** add to `configuration.yaml`
+
+  ```yaml
+  logger:
+    logs:
+      custom_components.teco_web: debug
+  ```
+
+## Support the project
+
+The integration is free and open source. If you like my work and it saves you time, I'll be glad for your support via GitHub Sponsors. One-time or monthly, GitHub takes no fee from donations by individuals. Once a month the integration reminds you of the support with a notification; turn it off in the integration settings (Configure).
+
+<p align="center"><a href="https://github.com/sponsors/k4b-labs"><img src="https://img.shields.io/badge/Sponsor_on-GitHub_Sponsors-ea4aaa?style=for-the-badge&logo=githubsponsors&logoColor=white" alt="Sponsor on GitHub Sponsors"></a></p>
+
+## Disclaimer
+
+This is not an official product of Teco a.s. or of the heat pump manufacturers. Tecomat and Teco are trademarks of their respective owners and are used only to indicate which controllers the integration works with. You write to the controller at your own risk; settings locked by the installer are not changed by the integration.
+
+## License
+
+[MIT](LICENSE) © K4B Labs
+
+---
+
+<a id="cesky"></a>
+
+# Teco WEB (česky)
+
+*[English ↑](#readme)*
+
+Integrace pro Home Assistant, která čte a ovládá regulátory **Tecomat** (např. tepelná čerpadla) přes jejich **webové stránky**, stejné, jaké vidíte v prohlížeči. Nepotřebuje Node-RED, MQTT ani úpravy programu v PLC.
 
 <p align="center">
   Líbí se vám moje práce? Budu rád za jakoukoli podporu. ❤️<br>
@@ -119,27 +235,3 @@ Nejde o oficiální produkt firmy Teco a.s. ani výrobců tepelných čerpadel. 
 ## Licence
 
 [MIT](LICENSE) © K4B Labs
-
----
-
-## English
-
-**Teco WEB** reads and controls **Tecomat** PLC controllers (e.g. heat pumps) through their built-in **web pages**, the same pages you see in a browser. No Node-RED, MQTT or PLC program changes needed.
-
-- **Enter only the address, username and password.** The integration detects the login method (none, HTTP Basic, form with SHA1(cookie + password) or other variants), the start page and all controller pages by itself.
-- **Finds variables and controls.** Variable types come from the variable name, controls (switches, up/down arrows, direct input) from the page layout, labels from their position on the page.
-- **Templates with verified names.** When the pages match a known template, entities get verified names, units and icons. Other variables are added only with the option **Also add other found variables** (as disabled entities).
-- **Safe control.** Arrows are pressed one step at a time and the value is read back after each press; reversed arrows and PLC limits are detected. Switches are verified after writing. Control can be turned off entirely.
-- **Gentle on the PLC.** Requests are spaced out, pages are cached across restarts, and the full scan runs in the background and then once a day.
-
-**Installation:** Settings → Marketplace → search **Teco WEB** → install, restart, then Settings → Devices & services → Add integration → Teco WEB. Requires Home Assistant 2026.11 or newer.
-
-**Setup:** address, username, password, entity prefix, device name, allow control, scan interval (5–3600 s). If the controller matches a known template, setup takes about a minute; otherwise all pages are scanned during setup, which can take tens of minutes on large or slow controllers. There is no time limit and a progress bar shows how far it is.
-
-**New template or problem?** Open an [issue](https://github.com/k4b-labs/teco_web/issues) and attach the integration **diagnostics** (credentials are redacted).
-
-**Support:** if you like my work and the integration saves you time, I'll be glad for your support via GitHub Sponsors (one-time or monthly, no fees on donations from individuals). A reminder notification shows once a month; turn it off in the integration options.
-
-<p align="center"><a href="https://github.com/sponsors/k4b-labs"><img src="https://img.shields.io/badge/Sponsor_on-GitHub_Sponsors-ea4aaa?style=for-the-badge&logo=githubsponsors&logoColor=white" alt="Sponsor on GitHub Sponsors"></a></p>
-
-Not affiliated with Teco a.s. Tecomat and Teco are trademarks of their respective owners. Writing to the controller is at your own risk.
