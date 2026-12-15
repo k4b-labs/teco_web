@@ -10,6 +10,7 @@ CONF_ALLOW_CONTROL = "allow_control"
 CONF_ALL_VARIABLES = "all_variables"
 CONF_LOGIN = "login"
 CONF_START_PAGE = "start_page"
+CONF_APPLIED_PREFIX = "applied_prefix"   # předpona, se kterou integrace naposledy pojmenovala entity
 
 DEFAULT_PREFIX = "teco_"
 DEFAULT_NAME = "Tepelné čerpadlo"

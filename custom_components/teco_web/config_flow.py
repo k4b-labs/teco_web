@@ -18,7 +18,7 @@ from . import async_crawl_and_store
 from .api import CannotConnect, InvalidAuth, TecoError, TecoWebClient, UnknownLogin, normalize_base
 from .support import CONF_SUPPORT_REMINDER
 from .const import (
-    CONF_ALL_VARIABLES, CONF_ALLOW_CONTROL, CONF_DEVICE_NAME, CONF_LOGIN, CONF_PREFIX, CONF_START_PAGE,
+    CONF_ALL_VARIABLES, CONF_ALLOW_CONTROL, CONF_APPLIED_PREFIX, CONF_DEVICE_NAME, CONF_LOGIN, CONF_PREFIX, CONF_START_PAGE,
     DEFAULT_NAME, DEFAULT_PREFIX, DEFAULT_SCAN_INTERVAL, DOMAIN,
 )
 from .model import build_entities, load_templates, pages_from_store
@@ -132,7 +132,8 @@ class TecoWebConfigFlow(ConfigFlow, domain=DOMAIN):
         return self.async_create_entry(
             title=i.get(CONF_DEVICE_NAME) or DEFAULT_NAME,
             data={CONF_HOST: i[CONF_HOST], CONF_USERNAME: i[CONF_USERNAME], CONF_PASSWORD: i[CONF_PASSWORD],
-                  CONF_LOGIN: self._client.login_form.as_dict(), CONF_START_PAGE: self._client.start_page},
+                  CONF_LOGIN: self._client.login_form.as_dict(), CONF_START_PAGE: self._client.start_page,
+                  CONF_APPLIED_PREFIX: None},
             options={CONF_PREFIX: i.get(CONF_PREFIX, DEFAULT_PREFIX), CONF_DEVICE_NAME: i.get(CONF_DEVICE_NAME, DEFAULT_NAME),
                      CONF_ALLOW_CONTROL: i.get(CONF_ALLOW_CONTROL, True), CONF_ALL_VARIABLES: False,
                      CONF_SCAN_INTERVAL: i.get(CONF_SCAN_INTERVAL, DEFAULT_SCAN_INTERVAL)},

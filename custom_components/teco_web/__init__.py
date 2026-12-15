@@ -20,7 +20,7 @@ from homeassistant.util import dt as dt_util
 
 from .api import CannotConnect, InvalidAuth, TecoError, TecoWebClient
 from .const import (
-    CONF_ALL_VARIABLES, CONF_ALLOW_CONTROL, CONF_LOGIN, CONF_PREFIX, CONF_START_PAGE, CRAWL_GAP, CRAWL_GAP_BG, DEFAULT_SCAN_INTERVAL,
+    CONF_ALL_VARIABLES, CONF_ALLOW_CONTROL, CONF_APPLIED_PREFIX, CONF_LOGIN, CONF_PREFIX, CONF_START_PAGE, CRAWL_GAP, CRAWL_GAP_BG, DEFAULT_SCAN_INTERVAL,
     DOMAIN, MAX_PAGES, REQUEST_GAP, PLATFORMS, RECRAWL_INTERVAL_H, STORAGE_VERSION,
 )
 from .coordinator import TecoCoordinator
@@ -44,8 +44,12 @@ def store_for(hass: HomeAssistant, unique_id: str) -> Store:
     return Store(hass, STORAGE_VERSION, f"{DOMAIN}.{unique_id}.pages")
 
 
+# chyby stránky, které nejsou přechodné (stránka na PLC není nebo na ni uživatel nemá právo)
+_PERMANENT = ("HTTP 404", "bez dat", "úroveň přístupu")
+
+
 async def async_crawl_and_store(hass: HomeAssistant, client: TecoWebClient, unique_id: str, progress=None,
-                                all_variables: bool = False, full: bool = False) -> dict:
+                                all_variables: bool = False, full: bool = False, previous: dict | None = None) -> dict:
     """Zjistí stránky a proměnné PLC a uloží výsledek (restart HA pak nemusí procházet znovu).
 
     full=False (při přidání integrace):
@@ -81,10 +85,22 @@ async def async_crawl_and_store(hass: HomeAssistant, client: TecoWebClient, uniq
     for p in extra:                       # stránka ze šablony, která na tomto PLC není, není chyba
         if any(x in failed.get(p, "") for x in ("HTTP 404", "bez dat")):
             failed.pop(p)
+    stored = pages_to_store(pages)
+    # Stránka, která se tentokrát nepřečetla (časový limit, chyba PLC), nesmí zmizet i s entitami:
+    # ponechá se z minula, stejně jako stránky, na které se šlo jen přes ni. Takové prohledání
+    # není úplné a podle něj se entity neodebírají.
+    transient = {p: e for p, e in failed.items() if not any(x in e for x in _PERMANENT)}
+    complete = is_full and not transient
+    if transient and previous and previous.get("pages"):
+        kept = [p for p in previous["pages"] if p not in stored]
+        for p in kept:
+            stored[p] = previous["pages"][p]
+        if kept:
+            _LOGGER.info("Teco WEB: stránky %s se tentokrát nepřečetly, ponechávám je z minula", ", ".join(kept))
     _LOGGER.info("Teco WEB: prohledáno %d stránek (%s), nepřečteno: %s",
                  len(pages), "všechny" if is_full else "jen stránky ze šablony", failed or "nic")
-    data = {"pages": pages_to_store(pages), "failed": failed, "start_page": client.start_page, "full": is_full,
-            "time": dt_util.utcnow().isoformat()}
+    data = {"pages": stored, "failed": failed, "start_page": client.start_page, "full": is_full,
+            "complete": complete, "time": dt_util.utcnow().isoformat()}
     await store_for(hass, unique_id).async_save(data)
     return data
 
@@ -125,7 +141,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         """Projde všechny stránky (na pozadí). Když se změní seznam entit, integrace se znovu načte."""
         try:
             new = await async_crawl_and_store(hass, client, entry.unique_id,
-                                              all_variables=entry.options.get(CONF_ALL_VARIABLES, False), full=True)
+                                              all_variables=entry.options.get(CONF_ALL_VARIABLES, False), full=True,
+                                              previous=await store.async_load())
         except TecoError as err:
             _LOGGER.warning("Prohledání všech stránek PLC selhalo: %s", err)
             return
@@ -146,23 +163,29 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     if not saved.get("full"):
         # při přidání se četly jen stránky ze šablony: zbytek projít hned na pozadí (entity už fungují)
         entry.async_create_background_task(hass, rescan(), "teco_web_full_scan")
-    entry.async_on_unload(entry.add_update_listener(_async_options_updated))
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
-    _sync_entity_ids(hass, entry, defs, tpl, bool(saved.get("full")))
+    _sync_entity_ids(hass, entry, defs, tpl, bool(saved.get("complete")))
+    # posluchač až po _sync_entity_ids: uložení použité předpony do entry.data nesmí spustit nové načtení
+    entry.async_on_unload(entry.add_update_listener(_async_options_updated))
     return True
 
 
 def _sync_entity_ids(hass: HomeAssistant, entry: ConfigEntry, defs: list[dict], tpl: dict | None = None,
-                     full: bool = True) -> None:
-    """Srovná entity_id se zvolenou předponou.
+                     complete: bool = False) -> None:
+    """Srovná entity_id s předponou z Možností a odebere entity, které integrace už nevytváří.
 
-    HA si pamatuje entity_id i po odebrání integrace a při novém přidání je obnoví (např. starou
-    předponu teco_), stejně tak změna předpony v Možnostech by se jinak neprojevila. Přejmenuje se
-    jen entity_id, které má tvar <cokoli>_<klíč> (tedy nebylo ručně změněné uživatelem) a jen když
-    je cílové entity_id volné.
+    Přejmenovává jen to, co prokazatelně nastavila integrace, nikdy entity_id změněné uživatelem:
+    - nově přidaná integrace (CONF_APPLIED_PREFIX je None): HA při novém přidání obnoví entity_id
+      z dřívější instalace (např. starou předponu teco_); přejmenuje se entity_id tvaru <něco>_<klíč>,
+    - změna předpony v Možnostech: přejmenuje se jen entity_id přesně <stará předpona><klíč>,
+    - jinak (předpona se nezměnila, nebo integrace z verze, která předponu neukládala) nic.
+    Použitá předpona se uloží do entry.data, když se vše přejmenovat podařilo.
+    Odebírá se jen po úplném prohledání PLC (complete), ne když některá stránka nebyla dostupná.
     """
     reg = er.async_get(hass)
     prefix = entry.options.get(CONF_PREFIX, "")
+    fresh = CONF_APPLIED_PREFIX in entry.data and entry.data[CONF_APPLIED_PREFIX] is None
+    old = entry.data.get(CONF_APPLIED_PREFIX, prefix)
     keys = {f"{entry.unique_id}_{d['k']}": d["k"] for d in defs}
     tpl_keys = {e["k"] for e in (tpl or {}).get("entities", [])}
     busy = []
@@ -173,18 +196,26 @@ def _sync_entity_ids(hass: HomeAssistant, entry: ConfigEntry, defs: list[dict], 
             # entita mimo šablonu, kterou integrace už nevytváří (např. po vypnutí volby "Přidat i ostatní…"):
             # odebrat. Entity ze šablony zůstávají (stránka mohla být jen dočasně nedostupná).
             k_old = ent.unique_id.removeprefix(f"{entry.unique_id}_")
-            if full and k_old != "rescan" and k_old not in tpl_keys:
+            if complete and k_old != "rescan" and k_old not in tpl_keys:
                 reg.async_remove(ent.entity_id)
                 removed += 1
             continue
         domain, obj = ent.entity_id.split(".", 1)
         want = f"{domain}.{slug(prefix + k)}"
-        if ent.entity_id == want or not (obj == slug(k) or obj.endswith("_" + slug(k))):
+        if ent.entity_id == want:
+            continue
+        if fresh:
+            ours = obj == slug(k) or obj.endswith("_" + slug(k))
+        else:
+            ours = old != prefix and obj == slug(old + k)
+        if not ours:
             continue
         if reg.async_get(want) or hass.states.get(want):
             busy.append(want)
             continue
         reg.async_update_entity(ent.entity_id, new_entity_id=want)
+    if not busy and entry.data.get(CONF_APPLIED_PREFIX, object()) != prefix:
+        hass.config_entries.async_update_entry(entry, data={**entry.data, CONF_APPLIED_PREFIX: prefix})
     if removed:
         _LOGGER.info("Teco WEB: odebráno %d entit, které už integrace nevytváří", removed)
     if busy:
